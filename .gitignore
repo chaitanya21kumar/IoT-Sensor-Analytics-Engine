@@ -1,0 +1,233 @@
+# IoT Sensor Analytics Engine — Git Ignore File
+# Excludes temporary, sensitive, and generated files from version control
+
+# ═════════════════════════════════════════════════════════════════
+# Python Virtual Environments
+# ═════════════════════════════════════════════════════════════════
+venv/
+env/
+ENV/
+.venv
+env.bak/
+venv.bak/
+
+# ═════════════════════════════════════════════════════════════════
+# Python Caching & Bytecode
+# ═════════════════════════════════════════════════════════════════
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ═════════════════════════════════════════════════════════════════
+# Jupyter Notebooks & Kernels
+# ═════════════════════════════════════════════════════════════════
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+*.ipynb
+.jupyter/
+.jupyterlab/
+
+# ═════════════════════════════════════════════════════════════════
+# Data Files (Raw Sensor Data - Too Large)
+# ═════════════════════════════════════════════════════════════════
+*.csv
+*.xlsx
+*.xls
+*.tsv
+
+# Large data directories
+data_pipeline/fruit_scans/
+data_pipeline/EDA/combined_data.csv
+web_interface/edp_app/apples.csv
+web_interface/edp_app/history.csv
+
+# ═════════════════════════════════════════════════════════════════
+# Machine Learning Models (Trained Artifacts)
+# ═════════════════════════════════════════════════════════════════
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.onnx
+*.pth
+*.pt
+models/Model/*.pkl
+models/Model/*.joblib
+web_interface/edp_app/*.pkl
+
+# ═════════════════════════════════════════════════════════════════
+# IDE & Editor Configuration
+# ═════════════════════════════════════════════════════════════════
+.vscode/
+.vscode/*
+!.vscode/settings.json   # Share settings if desired
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.AppleDouble
+.LSOverride
+*.sublime-project
+*.sublime-workspace
+.project
+.pydevproject
+.settings/
+*.code-workspace
+
+# ═════════════════════════════════════════════════════════════════
+# IDE-Specific Directories (VS Code, PyCharm)
+# ═════════════════════════════════════════════════════════════════
+.vscode/
+.idea/
+*.iml
+
+# ═════════════════════════════════════════════════════════════════
+# Testing & Coverage
+# ═════════════════════════════════════════════════════════════════
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+htmlcov/
+.nox/
+
+# ═════════════════════════════════════════════════════════════════
+# Environment Variables & Secrets
+# ═════════════════════════════════════════════════════════════════
+.env
+.env.local
+.env.*.local
+secrets.json
+config.local.json
+*.key
+*.pem
+*.p12
+
+# ═════════════════════════════════════════════════════════════════
+# OS Specific Files
+# ═════════════════════════════════════════════════════════════════
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Windows
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.~lock.*
+
+# ═════════════════════════════════════════════════════════════════
+# Temporary & Log Files
+# ═════════════════════════════════════════════════════════════════
+*.log
+*.logs
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ═════════════════════════════════════════════════════════════════
+# Build & Distribution
+# ═════════════════════════════════════════════════════════════════
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ═════════════════════════════════════════════════════════════════
+# Arduino IDE Temporary Files
+# ═════════════════════════════════════════════════════════════════
+*.ino.with_bootloader
+build-**/
+.arduino/
+
+# ═════════════════════════════════════════════════════════════════
+# Database Files (if using SQLite, etc.)
+# ═════════════════════════════════════════════════════════════════
+*.db
+*.sqlite
+*.sqlite3
+
+# ═════════════════════════════════════════════════════════════════
+# Flask Specific
+# ═════════════════════════════════════════════════════════════════
+instance/
+.webassets-cache
+.env.flask
+flask_session/
+
+# ═════════════════════════════════════════════════════════════════
+# Jupyter Kernel Files
+# ═════════════════════════════════════════════════════════════════
+/kernels/
+
+# ═════════════════════════════════════════════════════════════════
+# Misc Artifacts
+# ═════════════════════════════════════════════════════════════════
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.profiling/
+
+# ═════════════════════════════════════════════════════════════════
+# DO NOT EXCLUDE
+# ═════════════════════════════════════════════════════════════════
+# Uncomment to INCLUDE these files (prefix with !)
+# !*.csv               # If you want to version control sample data
+# !requirements.txt    # Always include dependencies
+# !firmware/           # Always include Arduino code
+# !data_pipeline/      # Always include analysis scripts
+# !web_interface/      # Always include web application
+# !.gitignore          # Always include this file
+

@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDP — Fruit Quality Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #07090f;
+  --bg2:      #0d111e;
+  --bg3:      #131825;
+  --bg4:      #1a2033;
+  --border:   #1e2a40;
+  --border2:  #2a3a58;
+  --cyan:     #00e5ff;
+  --green:    #00ff9d;
+  --amber:    #ffb300;
+  --red:      #ff3d5a;
+  --purple:   #c084fc;
+  --teal:     #2dd4bf;
+  --text:     #c8d8f0;
+  --mid:      #7090b0;
+  --dim:      #364860;
+  --glow-c:   0 0 20px rgba(0,229,255,0.25);
+  --glow-g:   0 0 20px rgba(0,255,157,0.25);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+}
+
+/* scanlines */
+body::before {
+  content:''; position:fixed; inset:0; z-index:900; pointer-events:none;
+  background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);
+}
+/* grid */
+body::after {
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image: linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);
+  background-size: 44px 44px;
+}
+
+.app { position:relative; z-index:1; max-width:1200px; margin:0 auto; padding:20px 18px 80px; }
+
+/* ── HEADER ── */
+header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 0 20px; border-bottom:1px solid var(--border); margin-bottom:22px;
+  flex-wrap:wrap; gap:12px;
+}
+.brand { display:flex; align-items:center; gap:14px; }
+.brand-logo {
+  width:46px; height:46px; border-radius:8px; border:2px solid var(--cyan);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',sans-serif; font-size:13px; font-weight:900; color:var(--cyan);
+  box-shadow: var(--glow-c), inset 0 0 14px rgba(0,229,255,0.08);
+  flex-shrink:0;
+}
+.brand-title { font-family:'Orbitron',sans-serif; font-size:18px; font-weight:700; letter-spacing:2px; color:#fff; }
+.brand-sub { font-size:11px; color:var(--mid); letter-spacing:3px; text-transform:uppercase; margin-top:2px; }
+
+.hdr-right { display:flex; align-items:center; gap:16px; }
+.conn-badge {
+  display:flex; align-items:center; gap:7px;
+  padding:6px 14px; border-radius:20px; border:1px solid var(--border2);
+  font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--mid);
+  background:var(--bg2);
+}
+.conn-dot { width:7px; height:7px; border-radius:50%; background:var(--dim); transition:all .3s; }
+.conn-dot.on   { background:var(--green); box-shadow:0 0 6px var(--green); }
+.conn-dot.busy { background:var(--amber); box-shadow:0 0 6px var(--amber); animation:blink .7s infinite; }
+.conn-dot.err  { background:var(--red);   box-shadow:0 0 6px var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* ── CONTROL BAR ── */
+.ctrl-bar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  background:var(--bg2); border:1px solid var(--border); border-radius:10px;
+  padding:12px 16px; margin-bottom:22px;
+}
+.ctrl-label { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); flex-shrink:0; }
+select.ctrl-select, #port-sel {
+  background:var(--bg3); border:1px solid var(--border2); border-radius:6px;
+  color:var(--text); font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500;
+  padding:7px 12px; outline:none; cursor:pointer; transition:border-color .2s;
+}
+select.ctrl-select:focus, #port-sel:focus { border-color:var(--cyan); }
+.btn {
+  padding:8px 20px; border:none; border-radius:6px;
+  font-family:'Orbitron',sans-serif; font-size:10px; font-weight:700;
+  letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all .2s;
+}
+.btn-connect { background:var(--bg3); color:var(--cyan); border:1px solid var(--cyan); }
+.btn-connect:hover { background:rgba(0,229,255,.08); box-shadow:var(--glow-c); }
+.btn-scan   { background:var(--cyan); color:#000; box-shadow:0 0 16px rgba(0,229,255,.35); }
+.btn-scan:hover:not(:disabled) { box-shadow:0 0 28px rgba(0,229,255,.65); transform:translateY(-1px); }
+.btn-scan:disabled { opacity:.35; cursor:not-allowed; transform:none; box-shadow:none; }
+.btn-demo   { background:transparent; color:var(--mid); border:1px solid var(--border2); }
+.btn-demo:hover { border-color:var(--mid); color:var(--text); }
+.btn-refresh { background:transparent; color:var(--dim); border:1px solid var(--border); font-size:14px; padding:7px 10px; }
+.btn-refresh:hover { color:var(--mid); border-color:var(--border2); }
+
+/* ── LAYOUT ── */
+.grid-main { display:grid; grid-template-columns:1fr 320px; gap:18px; }
+.grid-left  { display:flex; flex-direction:column; gap:18px; }
+.grid-right { display:flex; flex-direction:column; gap:18px; }
+@media(max-width:820px){ .grid-main { grid-template-columns:1fr; } }
+
+/* ── PANEL ── */
+.panel {
+  background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden;
+}
+.ph {
+  display:flex; align-items:center; gap:9px;
+  padding:10px 14px; border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.25);
+}
+.ph-dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 5px var(--cyan); }
+.ph-title { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--mid); }
+.ph-badge {
+  margin-left:auto; font-family:'Share Tech Mono',monospace; font-size:9px;
+  color:var(--dim); background:var(--bg3); border:1px solid var(--border);
+  padding:2px 8px; border-radius:10px;
+}
+.pb { padding:14px; }
+
+/* ── SPECTRAL CHART ── */
+.chart-wrap { position:relative; height:200px; }
+.chart-placeholder {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  height:200px; gap:10px; color:var(--dim); font-size:12px; letter-spacing:1px;
+}
+.chart-placeholder svg { opacity:.25; }
+
+/* ── RADAR CHART ── */
+.radar-wrap { position:relative; height:220px; }
+
+/* ── CHANNEL TABLE ── */
+.ch-grid {
+  display:grid; grid-template-columns:repeat(6,1fr); gap:5px;
+}
+.ch-cell {
+  background:var(--bg3); border:1px solid var(--border); border-radius:5px;
+  padding:5px 6px; text-align:center; transition:border-color .2s;
+}
+.ch-cell:hover { border-color:var(--border2); }
+.ch-ch { font-family:'Share Tech Mono',monospace; font-size:9px; color:var(--dim); }
+.ch-nm { font-size:8px; color:var(--dim); opacity:.6; margin:1px 0; }
+.ch-v  { font-family:'Share Tech Mono',monospace; font-size:13px; color:var(--cyan); font-weight:bold; }
+
+/* ── SCORES PANEL ── */
+.score-item { margin-bottom:10px; }
+.score-item:last-child { margin-bottom:0; }
+.score-row-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; }
+.score-name { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); }
+.score-val  { font-family:'Orbitron',sans-serif; font-size:20px; font-weight:700; }
+.score-track { height:5px; background:rgba(255,255,255,.05); border-radius:3px; overflow:hidden; }
+.score-fill  { height:100%; border-radius:3px; width:0%; transition:width .9s cubic-bezier(.34,1.56,.64,1); }
+
+.purity-val  { color:#c084fc; } .purity-fill  { background:#c084fc; box-shadow:0 0 6px #c084fc; }
+.infect-val  { color:#f87171; } .infect-fill  { background:#f87171; box-shadow:0 0 6px #f87171; }
+.quality-val { color:#2dd4bf; } .quality-fill { background:#2dd4bf; box-shadow:0 0 6px #2dd4bf; }
+
+/* ── ML BADGE ── */
+.ml-badge {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:9px; letter-spacing:2px; text-transform:uppercase;
+  padding:3px 9px; border-radius:10px; border:1px solid;
+  margin-top:6px;
+}
+.ml-badge.on  { color:var(--green);  border-color:var(--green);  background:rgba(0,255,157,.06); }
+.ml-badge.off { color:var(--dim);    border-color:var(--border); background:transparent; }
+
+/* ── VERDICT ── */
+.verdict-card {
+  background:var(--bg3); border:1px solid var(--border); border-radius:10px;
+  padding:20px 14px; text-align:center; transition:all .5s; margin-bottom:0;
+}
+.verdict-card.good { border-color:var(--green); box-shadow:0 0 28px rgba(0,255,157,.12); }
+.verdict-card.avg  { border-color:var(--amber); box-shadow:0 0 28px rgba(255,179,0,.12); }
+.verdict-card.bad  { border-color:var(--red);   box-shadow:0 0 28px rgba(255,61,90,.12); }
+
+.vc-label { font-family:'Orbitron',sans-serif; font-size:9px; letter-spacing:4px; color:var(--dim); margin-bottom:8px; }
+.vc-score {
+  font-family:'Orbitron',sans-serif; font-size:62px; font-weight:900;
+  line-height:1; color:var(--mid); transition:all .5s;
+}
+.verdict-card.good .vc-score { color:var(--green); text-shadow:0 0 36px rgba(0,255,157,.45); }
+.verdict-card.avg  .vc-score { color:var(--amber); text-shadow:0 0 36px rgba(255,179,0,.45); }
+.verdict-card.bad  .vc-score { color:var(--red);   text-shadow:0 0 36px rgba(255,61,90,.45); }
+
+.vc-word {
+  font-family:'Orbitron',sans-serif; font-size:18px; font-weight:700;
+  letter-spacing:5px; margin-top:6px; color:var(--mid); transition:all .5s;
+}
+.verdict-card.good .vc-word { color:var(--green); }
+.verdict-card.avg  .vc-word { color:var(--amber); }
+.verdict-card.bad  .vc-word { color:var(--red); }
+
+.vc-labels { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+.vc-tag {
+  font-size:10px; letter-spacing:1px; padding:4px 10px; border-radius:12px;
+  border:1px solid var(--border); color:var(--mid); background:var(--bg2);
+}
+
+/* ── INDICES ── */
+.idx-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.idx-item { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:8px 10px; }
+.idx-name { font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--dim); }
+.idx-val  { font-family:'Share Tech Mono',monospace; font-size:17px; color:var(--text); margin-top:2px; }
+
+/* ── LOG ── */
+.log {
+  background:var(--bg); border:1px solid var(--border); border-radius:6px;
+  padding:8px 12px; height:72px; overflow-y:auto;
+  font-family:'Share Tech Mono',monospace; font-size:10px; line-height:1.9; color:var(--dim);
+  margin-top:16px;
+}
+.log .ok   { color:var(--green); }
+.log .err  { color:var(--red); }
+.log .info { color:var(--cyan); }
+.log .warn { color:var(--amber); }
+
+/* ── HISTORY SPARKLINE ── */
+.history-wrap { height:60px; position:relative; margin-top:4px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ── AWAIT PLACEHOLDER ── */
+.await-text { color:var(--dim); font-size:12px; text-align:center; padding:14px 0; letter-spacing:1px; }
+
+/* ── SCAN SWEEP ── */
+.sweep-overlay { position:absolute; inset:0; pointer-events:none; border-radius:8px; overflow:hidden; display:none; }
+.sweep-overlay.on { display:block; }
+.sweep-overlay::after {
+  content:''; position:absolute; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  box-shadow:0 0 12px var(--cyan); animation:sweep 1s linear infinite;
+}
+@keyframes sweep { 0%{ top:-2px } 100%{ top:100% } }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-logo">EDP</div>
+    <div>
+      <div class="brand-title">FRUIT SCANNER</div>
+      <div class="brand-sub">AS7265x · 18-Channel NIR · USB Serial</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="conn-badge">
+      <div class="conn-dot" id="conn-dot"></div>
+      <span id="conn-txt">DISCONNECTED</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── CONTROL BAR -->
+<div class="ctrl-bar">
+  <span class="ctrl-label">Port</span>
+  <select id="port-sel"><option value="">— Select Port —</option></select>
+  <button class="btn btn-refresh" id="btn-refresh" onclick="refreshPorts()" title="Refresh ports">↺</button>
+  <button class="btn btn-connect" id="btn-connect" onclick="connectPort()">Connect</button>
+  <div style="width:1px; height:24px; background:var(--border); margin:0 4px;"></div>
+  <span class="ctrl-label">Fruit</span>
+  <select class="ctrl-select" id="fruit-sel">
+    <option value="apple">🍎 Apple</option>
+    <option value="banana">🍌 Banana</option>
+    <option value="guava">🍐 Guava</option>
+    <option value="pomegranate">🔴 Pomegranate</option>
+    <option value="mango">🥭 Mango</option>
+    <option value="other">🍊 Other</option>
+  </select>
+  <button class="btn btn-scan" id="btn-scan" onclick="doScan()" disabled>⬢ SCAN</button>
+  <button class="btn btn-demo" onclick="doDemo()">DEMO</button>
+  <span style="margin-left:auto; font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--dim);" id="ts-label">—</span>
+</div>
+
+<!-- ── MAIN GRID -->
+<div class="grid-main">
+
+  <!-- LEFT -->
+  <div class="grid-left">
+
+    <!-- Spectral Chart -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot"></div>
+        <div class="ph-title">Spectral Signature — 18 Channels</div>
+        <div class="ph-badge" id="scan-id">NO DATA</div>
+      </div>
+      <div class="pb" style="position:relative;">
+        <div class="sweep-overlay" id="sweep"></div>
+        <div id="spec-wrap">
+          <div class="chart-placeholder">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+              <path d="M3 12h2l3-8 4 16 3-10 2 4 2-2h2"/>
+            </svg>
+            No scan yet — connect sensor and press SCAN, or try DEMO
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Radar / Polar Chart -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot" style="background:var(--purple);box-shadow:0 0 5px var(--purple);"></div>
+        <div class="ph-title">Score Radar</div>
+      </div>
+      <div class="pb">
+        <div class="radar-wrap">
+          <canvas id="radar-chart"></canvas>
+          <div class="chart-placeholder" id="radar-placeholder">Awaiting scan...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Sparkline -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot" style="background:var(--amber);box-shadow:0 0 5px var(--amber);"></div>
+        <div class="ph-title">Score History</div>
+        <div class="ph-badge" id="hist-count">0 scans</div>
+      </div>
+      <div class="pb">
+        <div class="history-wrap">
+          <canvas id="history-chart"></canvas>
+          <div class="chart-placeholder" id="hist-placeholder" style="height:60px;">Run multiple scans to see history</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw Channels -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot" style="background:var(--dim);box-shadow:none;"></div>
+        <div class="ph-title">Raw Channel Data</div>
+      </div>
+      <div class="pb">
+        <div class="ch-grid" id="ch-grid">
+          <div class="await-text" style="grid-column:1/-1;">Awaiting scan...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spectral Indices -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot" style="background:var(--teal);box-shadow:0 0 5px var(--teal);"></div>
+        <div class="ph-title">Spectral Indices</div>
+      </div>
+      <div class="pb">
+        <div class="idx-grid" id="idx-grid">
+          <div class="await-text" style="grid-column:1/-1;">Awaiting scan...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="log" id="log"></div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="grid-right">
+
+    <!-- Verdict -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot" style="background:var(--green);box-shadow:0 0 5px var(--green);"></div>
+        <div class="ph-title">Final Assessment</div>
+      </div>
+      <div class="pb">
+        <div class="verdict-card" id="verdict-card">
+          <div class="vc-label">Final Score</div>
+          <div class="vc-score" id="vc-score">—</div>
+          <div class="vc-word" id="vc-word">AWAITING</div>
+          <div class="vc-labels" id="vc-tags"></div>
+        </div>
+        <div id="ml-badge-wrap" style="text-align:center; margin-top:8px;">
+          <span class="ml-badge off">● Formula Only</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Score Breakdown -->
+    <div class="panel">
+      <div class="ph">
+        <div class="ph-dot"></div>
+        <div class="ph-title">Score Breakdown</div>
+      </div>
+      <div class="pb">
+
+        <div class="score-item">
+          <div class="score-row-top">
+            <span class="score-name">Purity</span>
+            <span class="score-val purity-val" id="s-purity">—</span>
+          </div>
+          <div class="score-track"><div class="score-fill purity-fill" id="b-purity"></div></div>
+        </div>
+
+        <div class="score-item" style="margin-top:14px;">
+          <div class="score-row-top">
+            <span class="score-name">Infection Risk</span>
+            <span class="score-val infect-val" id="s-infect">—</span>
+          </div>
+          <div class="score-track"><div class="score-fill infect-fill" id="b-infect"></div></div>
+          <div id="ml-inf-note" style="font-size:9px; color:var(--dim); margin-top:3px; letter-spacing:1px;"></div>
+        </div>
+
+        <div class="score-item" style="margin-top:14px;">
+          <div class="score-row-top">
+            <span class="score-name">Quality</span>
+            <span class="score-val quality-val" id="s-quality">—</span>
+          </div>
+          <div class="score-track"><div class="score-fill quality-fill" id="b-quality"></div></div>
+        </div>
+
+        <!-- Mini bar chart of scores -->
+        <div style="margin-top:18px; height:90px; position:relative;">
+          <canvas id="bar-chart"></canvas>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div><!-- end grid-main -->
+</div><!-- end app -->
+
+<script>
+// ────────────────────────────────────────────────
+//  CONFIG
+// ────────────────────────────────────────────────
+const API = 'http://localhost:5000/api';
+const CHANNELS = ['A','B','C','D','E','F','G','H','R','I','S','J','T','U','V','W','K','L'];
+const WL = {A:410,B:435,C:460,D:485,E:510,F:535,G:560,H:585,R:610,I:645,S:680,J:705,T:730,U:760,V:810,W:860,K:900,L:940};
+
+// History
+const history = { labels:[], purity:[], infect:[], quality:[], final:[] };
+let histChart = null, barChart = null, radarChart = null;
+let specChart = null;
+
+// ────────────────────────────────────────────────
+//  WAVELENGTH → COLOR
+// ────────────────────────────────────────────────
+function wlColor(nm, alpha=1) {
+  let r,g,b;
+  if (nm<=430)       { r=148; g=0;   b=211; }
+  else if (nm<=450)  { r=75;  g=0;   b=230; }
+  else if (nm<=490)  { r=0;   g=0;   b=255; }
+  else if (nm<=510)  { r=0;   g=200; b=220; }
+  else if (nm<=540)  { r=0;   g=210; b=80;  }
+  else if (nm<=570)  { r=140; g=230; b=40;  }
+  else if (nm<=590)  { r=255; g=230; b=0;   }
+  else if (nm<=620)  { r=255; g=140; b=0;   }
+  else if (nm<=680)  { r=220; g=30;  b=30;  }
+  else if (nm<=750)  { r=150; g=0;   b=0;   }
+  else               { r=80;  g=0;   b=0;   }
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// ────────────────────────────────────────────────
+//  LOG
+// ────────────────────────────────────────────────
+function log(msg, type='') {
+  const el = document.getElementById('log');
+  const ts = new Date().toLocaleTimeString('en-GB');
+  const s  = document.createElement('span');
+  s.className = type;
+  s.textContent = `[${ts}] ${msg}`;
+  el.append(s, document.createElement('br'));
+  el.scrollTop = el.scrollHeight;
+}
+
+// ────────────────────────────────────────────────
+//  STATUS DOT
+// ────────────────────────────────────────────────
+function setConn(state, txt) {
+  document.getElementById('conn-dot').className = 'conn-dot ' + state;
+  document.getElementById('conn-txt').textContent = txt;
+}
+
+// ────────────────────────────────────────────────
+//  PORTS
+// ────────────────────────────────────────────────
+async function refreshPorts() {
+  try {
+    const r = await fetch(`${API}/ports`);
+    const d = await r.json();
+    const sel = document.getElementById('port-sel');
+    sel.innerHTML = '<option value="">— Select Port —</option>';
+    d.ports.forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.port;
+      o.textContent = `${p.port}  (${p.desc})`;
+      sel.appendChild(o);
+    });
+    log(`Found ${d.ports.length} port(s)`, 'info');
+  } catch(e) {
+    log('Cannot reach backend — is backend.py running?', 'err');
+  }
+}
+
+async function connectPort() {
+  const port = document.getElementById('port-sel').value;
+  if (!port) { log('Select a port first', 'warn'); return; }
+  setConn('busy', 'CONNECTING...');
+  log(`Connecting to ${port}...`, 'info');
+  try {
+    const r = await fetch(`${API}/connect`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({port})
+    });
+    const d = await r.json();
+    if (d.ok) {
+      setConn('on', port.split('/').pop());
+      document.getElementById('btn-scan').disabled = false;
+      log(`Connected to ${port} ✓`, 'ok');
+    } else {
+      throw new Error(d.error);
+    }
+  } catch(e) {
+    setConn('err', 'ERROR');
+    log(`Connect failed: ${e.message}`, 'err');
+  }
+}
+
+// ────────────────────────────────────────────────
+//  SCAN
+// ────────────────────────────────────────────────
+async function doScan() {
+  await fetchAndRender(`${API}/scan`, false);
+}
+async function doDemo() {
+  await fetchAndRender(`${API}/demo`, true);
+}
+
+async function fetchAndRender(url, isDemo) {
+  const btn = document.getElementById('btn-scan');
+  const sweep = document.getElementById('sweep');
+  btn.disabled = true;
+  sweep.classList.add('on');
+  setConn('busy', isDemo ? 'DEMO' : 'SCANNING');
+  log(isDemo ? 'Loading demo data...' : 'Scanning sensor...', 'info');
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.error || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    render(data);
+    setConn('on', isDemo ? 'DEMO' : 'LIVE');
+    log(`Done. FinalScore = ${data.scores.FinalScore} — ${data.labels.verdict}`, 'ok');
+    document.getElementById('ts-label').textContent = new Date().toLocaleTimeString();
+    document.getElementById('scan-id').textContent =
+      `SCAN·${Date.now().toString(36).toUpperCase().slice(-6)}`;
+  } catch(e) {
+    log(`Error: ${e.message}`, 'err');
+    setConn('err', 'ERROR');
+  } finally {
+    btn.disabled = false;
+    sweep.classList.remove('on');
+  }
+}
+
+// ────────────────────────────────────────────────
+//  RENDER ALL
+// ────────────────────────────────────────────────
+function render(data) {
+  renderSpectral(data.raw);
+  renderChannelTable(data.raw);
+  renderIndices(data.indices);
+  renderScores(data.scores, data.labels, data.ml_used);
+  renderRadar(data.scores);
+  renderHistory(data.scores);
+  renderBarChart(data.scores);
+}
+
+// ── Spectral bar chart (Chart.js)
+function renderSpectral(raw) {
+  const wrap = document.getElementById('spec-wrap');
+  wrap.innerHTML = '<div class="chart-wrap"><canvas id="spec-chart"></canvas></div>';
+  const ctx = document.getElementById('spec-chart').getContext('2d');
+
+  const vals  = CHANNELS.map(ch => raw[ch] || 0);
+  const max   = Math.max(...vals);
+  const colors = CHANNELS.map(ch => wlColor(WL[ch], 0.85));
+  const borders = CHANNELS.map(ch => wlColor(WL[ch], 1));
+
+  if (specChart) specChart.destroy();
+  specChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: CHANNELS.map(ch => `${ch}\n${WL[ch]}`),
+      datasets: [{
+        data: vals,
+        backgroundColor: colors,
+        borderColor: borders,
+        borderWidth: 1,
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 700, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.parsed.y.toFixed(3)}`,
+            title: ctx => `Ch ${ctx[0].label.split('\n')[0]}  (${WL[CHANNELS[ctx[0].dataIndex]]}nm)`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color:'#364860', font:{size:8}, maxRotation:0 },
+          grid: { color:'rgba(255,255,255,.03)' }
+        },
+        y: {
+          ticks: { color:'#364860', font:{size:9} },
+          grid: { color:'rgba(255,255,255,.04)' },
+          border: { color:'transparent' }
+        }
+      }
+    }
+  });
+}
+
+// ── Channel table
+function renderChannelTable(raw) {
+  const grid = document.getElementById('ch-grid');
+  grid.innerHTML = '';
+  CHANNELS.forEach(ch => {
+    const v = (raw[ch] || 0).toFixed(2);
+    const col = wlColor(WL[ch]);
+    grid.insertAdjacentHTML('beforeend', `
+      <div class="ch-cell">
+        <div class="ch-ch" style="color:${col}">${ch}</div>
+        <div class="ch-nm">${WL[ch]}nm</div>
+        <div class="ch-v">${v}</div>
+      </div>`);
+  });
+}
+
+// ── Spectral indices
+function renderIndices(idx) {
+  const el = document.getElementById('idx-grid');
+  const items = [
+    {n:'VIS',    v:idx.VIS.toFixed(2)},
+    {n:'NIR',    v:idx.NIR.toFixed(2)},
+    {n:'R_NV',   v:idx.R_NV.toFixed(4)},
+    {n:'R_RE',   v:idx.R_RE.toFixed(4)},
+    {n:'WRI',    v:idx.WRI.toFixed(4)},
+    {n:'σ_NIR',  v:idx.sigma_NIR.toFixed(3)},
+  ];
+  el.innerHTML = items.map(i=>`
+    <div class="idx-item">
+      <div class="idx-name">${i.n}</div>
+      <div class="idx-val">${i.v}</div>
+    </div>`).join('');
+}
+
+// ── Scores + verdict
+function renderScores(sc, lb, mlUsed) {
+  // Bars
+  document.getElementById('s-purity').textContent  = sc.Purity.toFixed(1);
+  document.getElementById('s-infect').textContent  = sc.Infection.toFixed(1);
+  document.getElementById('s-quality').textContent = sc.Quality.toFixed(1);
+  setTimeout(() => {
+    document.getElementById('b-purity').style.width  = Math.min(sc.Purity,  100) + '%';
+    document.getElementById('b-infect').style.width  = Math.min(sc.Infection,100) + '%';
+    document.getElementById('b-quality').style.width = Math.min(sc.Quality, 100) + '%';
+  }, 60);
+
+  // ML note
+  const mlNote = document.getElementById('ml-inf-note');
+  mlNote.textContent = mlUsed
+    ? `▲ ML model (formula: ${sc.Infection_formula?.toFixed(1)})`
+    : '▼ Formula-based';
+
+  // ML badge
+  document.getElementById('ml-badge-wrap').innerHTML = `
+    <span class="ml-badge ${mlUsed?'on':'off'}">
+      ${mlUsed ? '● ML Active' : '○ Formula Only'}
+    </span>`;
+
+  // Verdict card
+  const card = document.getElementById('verdict-card');
+  const cls  = sc.FinalScore>=75?'good': sc.FinalScore>=60?'avg':'bad';
+  card.className = 'verdict-card ' + cls;
+  document.getElementById('vc-score').textContent = sc.FinalScore.toFixed(1);
+  document.getElementById('vc-word').textContent  = lb.verdict;
+
+  // Tags
+  document.getElementById('vc-tags').innerHTML = `
+    <span class="vc-tag">🍃 ${lb.freshness}</span>
+    <span class="vc-tag">🦠 ${lb.infection}</span>`;
+}
+
+// ── Radar chart
+function renderRadar(sc) {
+  document.getElementById('radar-placeholder').style.display = 'none';
+  const ctx = document.getElementById('radar-chart').getContext('2d');
+  const data = {
+    labels: ['Purity', 'Quality', '100−Infection', 'Final Score'],
+    datasets: [{
+      data: [sc.Purity, sc.Quality, 100-sc.Infection, sc.FinalScore],
+      backgroundColor: 'rgba(0,229,255,0.1)',
+      borderColor: 'rgba(0,229,255,0.7)',
+      pointBackgroundColor: 'rgba(0,229,255,1)',
+      borderWidth: 2,
+    }]
+  };
+  if (radarChart) { radarChart.data = data; radarChart.update(); return; }
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data,
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 700 },
+      scales: {
+        r: {
+          min:0, max:100,
+          ticks: { display:false },
+          grid: { color:'rgba(255,255,255,.07)' },
+          angleLines: { color:'rgba(255,255,255,.07)' },
+          pointLabels: { color:'#7090b0', font:{size:11, family:"'DM Sans'"} }
+        }
+      },
+      plugins: { legend:{display:false} }
+    }
+  });
+}
+
+// ── History sparkline
+function renderHistory(sc) {
+  const n = history.labels.length + 1;
+  history.labels.push(`#${n}`);
+  history.purity.push(sc.Purity);
+  history.infect.push(sc.Infection);
+  history.quality.push(sc.Quality);
+  history.final.push(sc.FinalScore);
+
+  document.getElementById('hist-count').textContent = `${n} scan${n>1?'s':''}`;
+  document.getElementById('hist-placeholder').style.display = 'none';
+
+  const ctx = document.getElementById('history-chart').getContext('2d');
+  const makeDS = (label, data, color) => ({
+    label, data,
+    borderColor: color, backgroundColor: color+'22',
+    borderWidth: 2, pointRadius: 3, tension: 0.4, fill: false
+  });
+
+  if (histChart) {
+    histChart.data.labels = history.labels;
+    histChart.data.datasets[0].data = history.final;
+    histChart.data.datasets[1].data = history.purity;
+    histChart.data.datasets[2].data = history.quality;
+    histChart.update('none');
+    return;
+  }
+  histChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: history.labels,
+      datasets: [
+        makeDS('Final',   history.final,   '#00e5ff'),
+        makeDS('Purity',  history.purity,  '#c084fc'),
+        makeDS('Quality', history.quality, '#2dd4bf'),
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels:{ color:'#7090b0', boxWidth:10, font:{size:9} } }
+      },
+      scales: {
+        x: { ticks:{color:'#364860',font:{size:8}}, grid:{color:'rgba(255,255,255,.03)'} },
+        y: { min:0, max:100, ticks:{color:'#364860',font:{size:8}}, grid:{color:'rgba(255,255,255,.04)'} }
+      }
+    }
+  });
+}
+
+// ── Small bar chart in sidebar
+function renderBarChart(sc) {
+  const ctx = document.getElementById('bar-chart').getContext('2d');
+  const data = {
+    labels: ['Purity','Infection','Quality','Final'],
+    datasets: [{
+      data: [sc.Purity, sc.Infection, sc.Quality, sc.FinalScore],
+      backgroundColor: ['#c084fc55','#f8717155','#2dd4bf55','#00e5ff55'],
+      borderColor:     ['#c084fc','#f87171','#2dd4bf','#00e5ff'],
+      borderWidth: 1.5,
+      borderRadius: 4,
+    }]
+  };
+  if (barChart) { barChart.data = data; barChart.update(); return; }
+  barChart = new Chart(ctx, {
+    type:'bar', data,
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:600},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#364860',font:{size:9}}, grid:{display:false}},
+        y:{min:0,max:100,ticks:{color:'#364860',font:{size:8}}, grid:{color:'rgba(255,255,255,.04)'}}
+      }
+    }
+  });
+}
+
+// ────────────────────────────────────────────────
+//  INIT
+// ────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  log('System ready. Start backend.py and connect sensor.', 'info');
+  refreshPorts();
+
+  // Check backend status
+  fetch(`${API}/status`).then(r=>r.json()).then(d=>{
+    if (d.serial_connected) {
+      setConn('on', d.serial_port.split('/').pop());
+      document.getElementById('btn-scan').disabled = false;
+      log(`Already connected to ${d.serial_port}`, 'ok');
+    }
+    if (d.ml_ready) log('ML model loaded ✓', 'ok');
+    else            log('ML model not loaded (check apples.csv path)', 'warn');
+  }).catch(()=>{
+    log('Cannot reach backend — make sure backend.py is running on port 5000', 'err');
+    setConn('err','BACKEND OFFLINE');
+  });
+});
+</script>
+</body>
+</html>
