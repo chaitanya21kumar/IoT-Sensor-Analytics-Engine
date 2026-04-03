@@ -628,8 +628,10 @@ MIT License. See LICENSE file for details.
 
 ## Author
 
-**Development Contact:** [Your GitHub Handle]  
-**Project Repository:** [GitHub URL]  
+**Development Contact:** Chaitanya Kumar  
+**GitHub Profile:** https://github.com/chaitanya21kumar  
+**Project Repository:** https://github.com/chaitanya21kumar/IoT-Sensor-Analytics-Engine  
+**Email:** multiversesyndrome@gmail.com  
 **Last Updated:** April 2026
 
 ---
